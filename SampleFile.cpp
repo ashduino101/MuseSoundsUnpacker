@@ -29,7 +29,7 @@ SampleFile::SampleFile(std::istream* fp) {
             int nameLen = 0;
             fp->read((char*)&nameLen, 4);
 
-            char *name = new char[nameLen + 1];
+            const auto name = (char*) malloc(nameLen + 1);
             fp->read(name, nameLen);
             name[nameLen] = 0;
 
@@ -71,8 +71,8 @@ SampleFile::SampleFile(std::istream* fp) {
 
             mbedtls_aes_crypt_cbc(&ctx, MBEDTLS_AES_DECRYPT, blockLen, (unsigned char*) buf, (unsigned char*) enc, dec);
 
-            int nameLen = *(int*)dec;
-            char *name = new char[nameLen + 1];
+            const int nameLen = *(int*)dec;
+            const auto name = (char*) malloc(nameLen + 1);
             memcpy(name, dec + 4, nameLen);
             name[nameLen] = 0;
 
@@ -99,8 +99,9 @@ SampleFile::SampleFile(std::istream* fp) {
         long offset = 0;
         while (!fp->eof()) {
             fp->read(_blockData + offset, 2048);
-            unscramble(sp + offset, _blockData + offset, 2048);
-            offset += 2048;
+            const auto cnt = fp->gcount();
+            unscramble(sp + offset, _blockData + offset, cnt);
+            offset += cnt;
         }
     } else {
         char ebuf[1024];
@@ -112,6 +113,12 @@ SampleFile::SampleFile(std::istream* fp) {
 SampleFile::~SampleFile() {
     if (_blockData != nullptr) {
         free(_blockData);
+    }
+
+    free(_type);
+
+    for (auto entry : _entries) {
+        free(entry.name);
     }
 }
 

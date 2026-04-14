@@ -85,7 +85,7 @@ SPXReader::SPXReader(std::istream* stream) {
         void *entryBuf = malloc(entrySize + entryPad);
         _stream->readInto((char*) entryBuf, entrySize + entryPad);
 
-        auto nameDec = new std::string(nameSize + namePad, 0);
+        const auto nameDec = new std::string(nameSize + namePad, 0);
         auto entryDec = new std::string(entrySize + entryPad, 0);
 
         mbedtls_aes_context ctx;
@@ -109,7 +109,7 @@ SPXReader::SPXReader(std::istream* stream) {
 
         _entries.insert(std::make_pair(*nameDec, entryDec));
 
-        free(nameDec);
+        delete nameDec;
 
         _stream->seek(pos);
 
@@ -212,6 +212,8 @@ SPXReader::~SPXReader() {
     for (const auto & entry : _entries) {
         delete entry.second;
     }
+
+    delete _stream;
 }
 
 std::string* SPXReader::getImage() const {

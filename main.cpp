@@ -60,6 +60,9 @@ int processSPX(const fs::path& path, const fs::path& dest) {
         }
         ofs.close();
     }
+
+    delete rdr;
+
     return 0;
 }
 
@@ -81,6 +84,8 @@ int processSTS(const fs::path& path, const fs::path& dest) {
         ofs.write(rdr->getEntry(entry), entry.endPos - entry.startPos);
         ofs.close();
     }
+
+    delete rdr;
 
     return 0;
 }
