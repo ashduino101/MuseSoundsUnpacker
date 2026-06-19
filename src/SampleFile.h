@@ -34,11 +34,11 @@ public:
 
     const std::vector<SampleEntry> &entries();
 
-    const char *getEntry(const SampleEntry &e) const;
+    const uint8_t *getEntry(const SampleEntry &e) const;
 
 private:
     std::istream *_f;
-    char *_blockData;
+    uint8_t *_blockData;
     uint64_t _blockDataStart;
     uint64_t _blockDataLen;
     std::vector<SampleEntry> _entries;

@@ -95,7 +95,7 @@ int processSTS(const fs::path& path, const fs::path& dest) {
     for (const auto & entry : rdr->entries()) {
         fs::path outPath = dest / "SFZ" / entry.name;
         ofs.open(outPath, std::ios::out | std::ios::binary);
-        ofs.write(rdr->getEntry(entry), entry.endPos - entry.startPos);
+        ofs.write((char*) rdr->getEntry(entry), entry.endPos - entry.startPos);
         ofs.close();
 
         std::cout << " Extracted " << "\"" << entry.name << "\"" << " -> " << outPath << std::endl;

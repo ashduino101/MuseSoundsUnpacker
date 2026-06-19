@@ -4,6 +4,8 @@
 
 #include "SampleFile.h"
 
+#include <iostream>
+
 SampleFile::SampleFile(std::istream* fp) {
     _blockData = nullptr;
     _blockDataLen = 0;
@@ -51,8 +53,8 @@ SampleFile::SampleFile(std::istream* fp) {
 
         _blockDataStart = sp;
         _blockDataLen = endpos - sp;
-        _blockData = (char*)malloc(_blockDataLen);
-        fp->read(_blockData, _blockDataLen);
+        _blockData = (uint8_t*)malloc(_blockDataLen);
+        fp->read((char*) _blockData, _blockDataLen);
     } else if (strcmp(_type, "StaffPad Scrambled Sample File") == 0) {
         mbedtls_aes_context ctx;
         mbedtls_aes_init(&ctx);
@@ -67,9 +69,9 @@ SampleFile::SampleFile(std::istream* fp) {
             auto enc = (char*) malloc(blockLen);
             fp->read(enc, blockLen);
 
-            auto dec = (unsigned char*) malloc(blockLen + 16);
+            auto dec = (uint8_t*) malloc(blockLen + 16);
 
-            mbedtls_aes_crypt_cbc(&ctx, MBEDTLS_AES_DECRYPT, blockLen, (unsigned char*) buf, (unsigned char*) enc, dec);
+            mbedtls_aes_crypt_cbc(&ctx, MBEDTLS_AES_DECRYPT, blockLen, (uint8_t*) buf, (uint8_t*) enc, dec);
 
             const int nameLen = *(int*)dec;
             const auto name = (char*) malloc(nameLen + 1);
@@ -94,14 +96,15 @@ SampleFile::SampleFile(std::istream* fp) {
 
         _blockDataStart = sp;
         _blockDataLen = endpos - sp;
-        _blockData = (char*)malloc(_blockDataLen);
+        _blockData = (uint8_t*)malloc(_blockDataLen);
 
         long offset = 0;
         while (!fp->eof()) {
-            fp->read(_blockData + offset, 2048);
+            fp->read((char*) (_blockData + offset), 2048);
             const auto cnt = fp->gcount();
-            unscramble(sp + offset, _blockData + offset, cnt);
+            unscramble(sp + offset, (uint16_t*) (_blockData + offset), cnt);
             offset += cnt;
+            if (cnt < 2048) break;
         }
     } else {
         char ebuf[1024];
@@ -130,6 +133,6 @@ const std::vector<SampleEntry>& SampleFile::entries() {
     return _entries;
 }
 
-const char* SampleFile::getEntry(const SampleEntry& e) const {
+const uint8_t* SampleFile::getEntry(const SampleEntry& e) const {
     return _blockData + (e.startPos - _blockDataStart);
 }
