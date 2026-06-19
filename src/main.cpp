@@ -15,6 +15,8 @@
 namespace fs = std::filesystem;
 
 int processSPX(const fs::path& path, const fs::path& dest) {
+    std::cout << "Unpacking SPX at " << path << " to " << dest << std::endl;
+
     std::ifstream ifs;
     ifs.open(path, std::ios::in | std::ios::binary);
 
@@ -32,6 +34,8 @@ int processSPX(const fs::path& path, const fs::path& dest) {
         ofs.open(dest / "manifest.xml", std::ios::out | std::ios::binary);
         ofs.write(mf->data(), mf->size());
         ofs.close();
+
+        std::cout << " Extracted \"manifest.xml\" -> " << dest / "manifest.xml" << std::endl;
     }
 
     auto drm = rdr->getDrumSet();
@@ -39,6 +43,8 @@ int processSPX(const fs::path& path, const fs::path& dest) {
         ofs.open(dest / "drum.drm", std::ios::out | std::ios::binary);
         ofs.write(drm->data(), drm->size());
         ofs.close();
+
+        std::cout << " Extracted \"drum.drm\" -> " << dest / "drum.drm" << std::endl;
     }
 
     auto img = rdr->getImage();
@@ -46,9 +52,12 @@ int processSPX(const fs::path& path, const fs::path& dest) {
         ofs.open(dest / "image.png", std::ios::out | std::ios::binary);
         ofs.write(img->data(), img->size());
         ofs.close();
+
+        std::cout << " Extracted \"image.png\" -> " << dest / "image.png" << std::endl;
     }
 
     for (const auto & [name, data] : rdr->getEntries()) {
+
         auto cleanedName = std::string(name);
         for (char & i : cleanedName) {
             if (i == '\\') i = '/';
@@ -59,6 +68,8 @@ int processSPX(const fs::path& path, const fs::path& dest) {
             ofs.write(data->data(), data->size());
         }
         ofs.close();
+
+        std::cout << " Extracted \"" << name << "\" -> " << dest / cleanedName << std::endl;
     }
 
     delete rdr;
@@ -67,6 +78,8 @@ int processSPX(const fs::path& path, const fs::path& dest) {
 }
 
 int processSTS(const fs::path& path, const fs::path& dest) {
+    std::cout << "Unpacking STS at " << path << " to " << dest << std::endl;
+
     std::ifstream ifs;
     ifs.open(path, std::ios::in | std::ios::binary);
 
@@ -80,9 +93,12 @@ int processSTS(const fs::path& path, const fs::path& dest) {
     std::ofstream ofs;
 
     for (const auto & entry : rdr->entries()) {
-        ofs.open(dest / "SFZ" / entry.name, std::ios::out | std::ios::binary);
+        fs::path outPath = dest / "SFZ" / entry.name;
+        ofs.open(outPath, std::ios::out | std::ios::binary);
         ofs.write(rdr->getEntry(entry), entry.endPos - entry.startPos);
         ofs.close();
+
+        std::cout << " Extracted " << "\"" << entry.name << "\"" << " -> " << outPath << std::endl;
     }
 
     delete rdr;
@@ -187,9 +203,11 @@ int main(int argc, char **argv) {
         --pathEnd;
     }
 
-    auto name = std::string("spx_out");
+    std::string name;;
 
-    if (!pathEnd->empty()) {
+    if (pathEnd->empty()) {
+        name = std::string("spx_out");
+    } else {
         name = pathEnd->string();
     }
 
@@ -202,6 +220,8 @@ int main(int argc, char **argv) {
 
     if (res = processSTS(stsPath, outPath); res != 0)
         return res;
+
+    std::cout << "Done!" << std::endl;
 
     return 0;
 }
