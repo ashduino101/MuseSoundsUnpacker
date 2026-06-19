@@ -10,7 +10,7 @@ void unscramble(int64_t filepos, char* input, const uint64_t length) {
     auto* nextEvenByte = (uint16_t*)(input + alignCheck);
 
     if (alignCheck != 0) {
-        *input = *input ^ (uint8_t)(((filepos + 0x1ffff) >> 1) * (mul + addA) >> 8);
+        *input = *input ^ (uint8_t)(((filepos + 0x1ffff) >> 1) * (mul + add[0]) >> 8);
     }
 
     const uint64_t alignEnd = length & 1 ^ alignCheck;
@@ -39,18 +39,18 @@ void unscramble(int64_t filepos, char* input, const uint64_t length) {
         if (numFullBlockWords - 16 == 0) {
             for (int i = 0; i < 8; i++) {
                 const uint16_t k = (wordPos + i) * mul;
-                *(nextEvenByte + offset + i)     ^= k + addA;
-                *(nextEvenByte + offset + i + 8) ^= k + addB;
+                *(nextEvenByte + offset + i)     ^= k + add[0];
+                *(nextEvenByte + offset + i + 8) ^= k + add[1];
             }
         } else {
             uint64_t minBytesRemaining = bytesRemaining & 0xfffffffffffffffe;
             do {
                 for (int i = 0; i < 8; i++) {
                     const uint16_t k = (wordPos + i) * mul;
-                    *(nextEvenByte + offset + i)      ^= k + addA;
-                    *(nextEvenByte + offset + i + 8)  ^= k + addB;
-                    *(nextEvenByte + offset + i + 16) ^= k + addC;
-                    *(nextEvenByte + offset + i + 24) ^= k + addD;
+                    *(nextEvenByte + offset + i)      ^= k + add[0];
+                    *(nextEvenByte + offset + i + 8)  ^= k + add[1];
+                    *(nextEvenByte + offset + i + 16) ^= k + add[2];
+                    *(nextEvenByte + offset + i + 24) ^= k + add[3];
                 }
 
                 offset += 32;
@@ -61,8 +61,8 @@ void unscramble(int64_t filepos, char* input, const uint64_t length) {
             if ((bytesRemaining & 1) != 0) {
                 for (int i = 0; i < 8; i++) {
                     const uint32_t k = (wordPos + i) * mul;
-                    *(nextEvenByte + offset + i)     ^= k + addA;
-                    *(nextEvenByte + offset + i + 8) ^= k + addB;
+                    *(nextEvenByte + offset + i)     ^= k + add[0];
+                    *(nextEvenByte + offset + i + 8) ^= k + add[1];
                 }
             }
         }
@@ -75,7 +75,7 @@ void unscramble(int64_t filepos, char* input, const uint64_t length) {
         nextEvenByte = nextEvenByte + numFullBlockWords;
     }
 
-    int tailPosStart = filepos * mul + addA;
+    int tailPosStart = filepos * mul + add[0];
     endPos = nextEvenByte;
     do {
         *nextEvenByte = *nextEvenByte ^ (uint16_t)tailPosStart;

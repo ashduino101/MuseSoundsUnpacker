@@ -14,23 +14,26 @@ SPXReader::SPXReader(std::istream* stream) {
     const auto v = _stream->read<uint8_t>();
     _version = v & 0xf;
 
+    // for indexing tables-- the constants are different between v1-, v2, and v3+
+    uint8_t version1To3 = _version <= 1 ? 0 : _version == 2 ? 1 : 2;
+
     _stream->advance(2);  // unused (?)
 
     _numEntries = _stream->read<uint8_t>();
-    _numEntries ^= SPX_VERSIONED_CONST(_version, SPX_NUM_ENTRIES_XOR_V1, SPX_NUM_ENTRIES_XOR_V2, SPX_NUM_ENTRIES_XOR_V3);
+    _numEntries ^= spx_num_entries_xors[version1To3];
 
     _manifestSize = _stream->read<uint32_t>();
-    _manifestSize ^= SPX_VERSIONED_CONST(_version, SPX_XML_SIZE_XOR_V1, SPX_XML_SIZE_XOR_V2, SPX_XML_SIZE_XOR_V3);
+    _manifestSize ^= spx_xml_size_xors[version1To3];
 
     _imageSize = _stream->read<uint32_t>();
-    _imageSize ^= SPX_VERSIONED_CONST(_version, SPX_IMAGE_SIZE_XOR_V1, SPX_IMAGE_SIZE_XOR_V2, SPX_IMAGE_SIZE_XOR_V3);
+    _imageSize ^= spx_image_size_xors[version1To3];
 
     uint32_t relPos = 9;
     uint32_t drumSize = 0;
     if (_version >= 1) {
         relPos = 13;
         drumSize = _stream->read<uint32_t>();
-        drumSize ^= SPX_VERSIONED_CONST(_version, SPX_XML_SIZE_XOR_V1, SPX_XML_SIZE_XOR_V2, SPX_XML_SIZE_XOR_V3);
+        drumSize ^= spx_xml_size_xors[version1To3];
     }
 
     uint32_t headerSize = _numEntries * 5 + 2;
@@ -52,14 +55,13 @@ SPXReader::SPXReader(std::istream* stream) {
         zonesOffset += AES_IV_SIZE + drumSize + drumAlign;
     }
 
-    const char* xorVals = SPX_VERSIONED_CONST(_version, spx_toc_xor_table_v1, spx_toc_xor_table_v2,
-                                              spx_toc_xor_table_v3);
+    const char* xorVals = spx_toc_xor_tables[version1To3];
 
     uint32_t curOffset = zonesOffset;
 
     for (int i = 0; i < _numEntries - 2; i++) {
         auto nameSize = _stream->read<uint8_t>();
-        nameSize ^= xorVals[relPos & 7];
+        nameSize ^= xorVals[relPos & 7];  // cipher key is 8 bytes
 
         uint8_t namePad = SPX_ALIGN_16(nameSize);
 
@@ -90,11 +92,7 @@ SPXReader::SPXReader(std::istream* stream) {
 
         mbedtls_aes_context ctx;
         mbedtls_aes_init(&ctx);
-        mbedtls_aes_setkey_dec(
-            &ctx,
-            SPX_VERSIONED_CONST(_version, spx_aes_key_v1, spx_aes_key_v2, spx_aes_key_v3),
-            256
-        );
+        mbedtls_aes_setkey_dec(&ctx, spx_aes_keys[version1To3], 256);
 
         char ivCopy[16];
         memcpy(ivCopy, ivBuf, 16);
@@ -126,11 +124,7 @@ SPXReader::SPXReader(std::istream* stream) {
 
         mbedtls_aes_context ctx;
         mbedtls_aes_init(&ctx);
-        mbedtls_aes_setkey_dec(
-            &ctx,
-            SPX_VERSIONED_CONST(_version, spx_aes_key_v1, spx_aes_key_v2, spx_aes_key_v3),
-            256
-        );
+        mbedtls_aes_setkey_dec(&ctx, spx_aes_keys[version1To3], 256);
 
         _stream->readInto(ivBuf, 16);
 
@@ -153,11 +147,7 @@ SPXReader::SPXReader(std::istream* stream) {
 
         mbedtls_aes_context ctx;
         mbedtls_aes_init(&ctx);
-        mbedtls_aes_setkey_dec(
-            &ctx,
-            SPX_VERSIONED_CONST(_version, spx_aes_key_v1, spx_aes_key_v2, spx_aes_key_v3),
-            256
-        );
+        mbedtls_aes_setkey_dec(&ctx, spx_aes_keys[version1To3], 256);
 
         _stream->readInto(ivBuf, 16);
 
@@ -181,11 +171,7 @@ SPXReader::SPXReader(std::istream* stream) {
 
         mbedtls_aes_context ctx;
         mbedtls_aes_init(&ctx);
-        mbedtls_aes_setkey_dec(
-            &ctx,
-            SPX_VERSIONED_CONST(_version, spx_aes_key_v1, spx_aes_key_v2, spx_aes_key_v3),
-            256
-        );
+        mbedtls_aes_setkey_dec(&ctx, spx_aes_keys[version1To3], 256);
 
         _stream->readInto(ivBuf, 16);
 
